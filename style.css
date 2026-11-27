@@ -1,3 +1,5 @@
+:root{color-scheme:dark only}
+html{background:#000}
 :root{--bg:#000;--card:#0c0a06;--card2:#17120a;--gold:#c9a043;--gold2:#f3d78a;--txt:#f6ecd2;--mut:#a39a82;--line:rgba(201,160,67,.35);--orn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M22 2l6 14 14 6-14 6-6 14-6-14L2 22l14-6z' fill='none' stroke='%23c9a043' stroke-opacity='.13'/%3E%3C/svg%3E")}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:Cairo,sans-serif;overscroll-behavior:none}
@@ -84,3 +86,9 @@ nav button{color:#7d7050}nav button .ic{stroke:#6f6244;transition:.2s}nav button
 .qhead{position:absolute;inset:0;display:grid;place-items:center;font-size:44px;font-weight:700;color:#fff3c4;text-shadow:0 0 18px rgba(243,215,138,.7)}
 .compass.aligned{box-shadow:0 0 0 6px rgba(120,255,160,.25),0 0 70px rgba(120,255,160,.55)}
 .qstate{margin:14px 0 6px;font-weight:700;font-size:16px;color:var(--gold2)}.qstate.ok{color:#7dffa8;text-shadow:0 0 14px rgba(120,255,160,.7)}
+
+/* solid fallbacks: no gradient text, works with forced dark modes */
+h1{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:#f3d78a!important;animation:none!important;text-shadow:0 0 14px rgba(243,215,138,.55)}
+.hero .big{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:#f3d78a!important;text-shadow:0 0 18px rgba(243,215,138,.6)}
+.tile span,.tile .ic{background:none!important;-webkit-background-clip:border-box!important}
+.mosque{color:#e8c466}
