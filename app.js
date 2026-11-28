@@ -170,7 +170,8 @@ const V={
   view.innerHTML=`<div class="card"><small style="color:var(--mut)">${new Date().toLocaleDateString('ar-SA',{weekday:'long',day:'numeric',month:'long'})}</small>
   ${Object.keys(PN).map(k=>`<div class="prow ${k===nx.k?'next':''}"><span>${PN[k]}</span><b>${tm(t[k])}</b></div>`).join('')}</div>
   <select id="city">${opts}<option value="gps" ${place.n==='موقعي'?'selected':''}>📍 موقعي الحالي</option></select>
-  <button class="btn2 qb" data-go="qibla">${IC('qibla','sm')} اتجاه القبلة</button><div class="note">طريقة الحساب: ${place.m==='EG'?'الهيئة المصرية العامة للمساحة':'أم القرى'}. التوقيت حسب جهازك.</div>`;
+  <button class="btn2 qb" data-go="qibla">${IC('qibla','sm')} اتجاه القبلة</button>${Notif.ok?`<button class="btn2" id="nt" style="margin-top:10px">${Notif.on()?'تنبيهات الصلاة مفعّلة (اضغط للإيقاف)':'تفعيل تنبيهات الصلاة'}</button><div class="note">التنبيهات تعمل أثناء فتح التطبيق أو بقائه في الخلفية. للأذان التلقائي مع إغلاق التطبيق نحتاج نسخة أندرويد أصلية.</div>`:''}<div class="note">طريقة الحساب: ${place.m==='EG'?'الهيئة المصرية العامة للمساحة':'أم القرى'}. التوقيت حسب جهازك.</div>`;
+  if($('#nt'))$('#nt').onclick=async()=>{if(Notif.on()){Notif.disable()}else{const r=await Notif.enable();if(r==='denied')alert('الإشعارات مرفوضة من إعدادات المتصفح')}V.prayer()};
   $('#city').onchange=e=>{
    const v=e.target.value;
    if(v==='gps'){navigator.geolocation.getCurrentPosition(p=>{place={n:'موقعي',lat:p.coords.latitude,lon:p.coords.longitude,m:(Math.abs(p.coords.longitude-31)<6&&p.coords.latitude<32&&p.coords.latitude>22)?'EG':'UQ'};LS.setItem('place',JSON.stringify(place));V.prayer()},()=>alert('تعذر تحديد الموقع'))}
