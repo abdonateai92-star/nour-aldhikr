@@ -41,6 +41,12 @@ function go(t,arg){
 }
 const D=window.DUAS||{quran:[],pro:[]};
 const ICONS={heart:'<path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.400-7 10-7 10z"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',share:'<circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/>'};
+const SHARE_URL='https://abdonateai92-star.github.io/nour-aldhikr/',SHARE_TXT='جرّب تطبيق «نور الذكر»: أذكار الصباح والمساء، أدعية، مواقيت الصلاة، القبلة والسبحة، مجاناً وبدون إعلانات.';
+async function shareApp(){const C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.Share;
+ try{if(P){await P.share({title:'نور الذكر',text:SHARE_TXT,url:SHARE_URL,dialogTitle:'مشاركة التطبيق'});return}
+  if(navigator.share){await navigator.share({title:'نور الذكر',text:SHARE_TXT,url:SHARE_URL});return}}catch(e){if(e&&(e.name==='AbortError'||/cancel/i.test(e.message||'')))return}
+ const t=SHARE_TXT+'\n'+SHARE_URL;
+ try{await navigator.clipboard.writeText(t);toast('تم نسخ رابط التطبيق')}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');toast('تم نسخ رابط التطبيق')}catch(_){prompt('انسخ الرابط',t)}x.remove()}}
 function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent=m;t.className='show';clearTimeout(t._t);t._t=setTimeout(()=>t.className='',1600)}
 function getFavs(){return J('favs',[])}
 function itemFromId(id){
@@ -89,9 +95,11 @@ const V={
   <button class="tile" data-go="favs">${IC('heart')}المفضلة</button>
   <button class="tile" data-go="qibla">${IC('qibla')}القبلة</button>
   <button class="tile" data-go="tasbih">${IC('beads')}السبحة</button></div>
+  <button class="btn2" id="shr" style="margin-top:14px">مشاركة التطبيق ↗</button>
   <div class="src">﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾</div>`;
   const tick=()=>{const n=nextPrayer();$('#hn').textContent=PN[n.k];$('#hc').textContent=cd(n.d-new Date());$('#ht').textContent=tm(n.d)};
   tick();timer=setInterval(tick,1000);
+  $('#shr').onclick=shareApp;
  },
  azkar(){
   title.textContent='الأذكار';
