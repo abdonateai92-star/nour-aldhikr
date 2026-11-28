@@ -4,7 +4,8 @@ const view=$('#view'),title=$('#title');
 const A=window.AZKAR;
 const CITIES=[
  ['الدمام',26.4207,50.0888,'UQ'],['الرياض',24.7136,46.6753,'UQ'],['مكة',21.3891,39.8579,'UQ'],['المدينة',24.5247,39.5692,'UQ'],['جدة',21.4858,39.1925,'UQ'],
- ['القاهرة',30.0444,31.2357,'EG'],['الإسكندرية',31.2001,29.9187,'EG']];
+ ['الخبر',26.2172,50.1971,'UQ'],['القطيف',26.5652,49.9964,'UQ'],['الأحساء',25.3648,49.5871,'UQ'],['الجبيل',27.0046,49.6460,'UQ'],['الطائف',21.2703,40.4158,'UQ'],['تبوك',28.3835,36.5662,'UQ'],['أبها',18.2164,42.5053,'UQ'],['بريدة',26.3260,43.9750,'UQ'],['حائل',27.5114,41.7208,'UQ'],['جازان',16.8892,42.5511,'UQ'],['نجران',17.4917,44.1322,'UQ'],
+ ['القاهرة',30.0444,31.2357,'EG'],['الجيزة',30.0131,31.2089,'EG'],['الإسكندرية',31.2001,29.9187,'EG'],['المنصورة',31.0409,31.3785,'EG'],['طنطا',30.7865,31.0004,'EG'],['بورسعيد',31.2653,32.3019,'EG'],['السويس',29.9668,32.5498,'EG'],['أسيوط',27.1809,31.1837,'EG'],['الأقصر',25.6872,32.6396,'EG'],['أسوان',24.0889,32.8998,'EG']];
 const PN={fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'};
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const J=(k,d)=>{try{return JSON.parse(LS.getItem(k))??d}catch(e){return d}};
@@ -74,6 +75,13 @@ function bindCards(){
  });
 }
 function fsCtl(){return `<div class="fsc"><button data-fs="-2">أ-</button><button data-fs="2">أ+</button></div>`}
+function dayDone(d){const ds=d.toDateString(),cat=A.find(c=>c.id==1);if(!cat)return false;
+ return ['m','e'].some(m=>{const tot=cat.items.filter(x=>!(m==='e'&&x.m)),p=J(`prog-1-${m}-${ds}`,{});let n=0;cat.items.forEach((x,i)=>{if(!(m==='e'&&x.m)&&(p[i]||0)>=x.c)n++});return tot.length>0&&n>=tot.length})}
+function streak(){let n=0,d=new Date();if(!dayDone(d))d=new Date(d.getTime()-864e5);for(let i=0;i<400&&dayDone(d);i++){n++;d=new Date(d.getTime()-864e5)}return n}
+function dailyPick(){const q=D.quran,i=Math.floor(Date.now()/864e5)%q.length;return q[i]}
+function dailyCard(){if(!D.quran.length)return '';const s=streak(),x=dailyPick();
+ return `<div class="card daily"><small>آية اليوم</small><div class="zk" style="font-size:20px">${x.t}</div><div class="zsrc">${x.src}</div>
+ <div class="dfoot"><span class="chip">${s?'🔥 '+ar(s)+(s>2&&s<11?' أيام':' يوم')+' متتالية':'ابدأ سلسلة أذكارك اليوم'}</span><button class="ab" id="dsh" aria-label="مشاركة">${SVG('share')}</button></div></div>`}
 function setFs(n){document.documentElement.style.setProperty('--zk',n+'px')}
 function bindFs(){view.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{let n=Math.min(40,Math.max(18,(+LS.getItem('fs')||24)+(+b.dataset.fs)));LS.setItem('fs',n);setFs(n)})}
 setFs(+LS.getItem('fs')||24);
@@ -88,6 +96,7 @@ const V={
   view.innerHTML=`<div class="dates"><b>${hij}</b><span>${gre}</span></div>
   <div class="card hero"><svg class="mosque" viewBox="0 0 320 120"><use href="#mosque"/></svg><small>الصلاة القادمة</small><div class="nm" id="hn"></div><div class="big" id="hc"></div><small id="ht"></small><small>${place.n}</small></div>
   <div class="rgs">${ring('m','أذكار الصباح')}${ring('e','أذكار المساء')}</div>
+  ${dailyCard()}
   <div class="grid">
   <button class="tile" data-go="read:27">${IC('pray')}أذكار بعد الصلاة</button>
   <button class="tile" data-go="read:2">${IC('sleep')}أذكار النوم</button>
@@ -99,7 +108,7 @@ const V={
   <div class="src">﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾</div>`;
   const tick=()=>{const n=nextPrayer();$('#hn').textContent=PN[n.k];$('#hc').textContent=cd(n.d-new Date());$('#ht').textContent=tm(n.d)};
   tick();timer=setInterval(tick,1000);
-  $('#shr').onclick=shareApp;
+  $('#shr').onclick=shareApp;const ds=$('#dsh');if(ds)ds.onclick=async()=>{const x=dailyPick(),t=x.t+'\n\n— '+x.src+'\nنور الذكر';try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast('تم النسخ')}}catch(e){}};
  },
  azkar(){
   title.textContent='الأذكار';
@@ -163,9 +172,9 @@ const V={
   const draw=()=>{const [nm,lim]=P[st.p];
    view.innerHTML=`<div class="seg" style="overflow-x:auto">${P.map((p,i)=>`<button data-p="${i}" class="${i===st.p?'on':''}" style="white-space:nowrap">${p[0]==='حُرّ'?'حرّ':p[0]}</button>`).join('')}</div>
    <div class="card" style="text-align:center"><div class="zk" style="text-align:center">${nm==='حُرّ'?'تسبيح حرّ':nm}</div>
-   <div class="tbig" id="tb">${ar(st.n)}</div><div class="note">${lim?'الهدف '+ar(lim)+' · ':''}الإجمالي ${ar(st.total)}</div>
+   <div class="tbig" id="tb">${ar(st.n)}</div><div class="pbar"><i id="pb" style="width:${lim?Math.min(100,(st.n%(lim+0.0001))/lim*100):0}%"></i></div><div class="note">${lim?'الهدف '+ar(lim)+' · ':''}الإجمالي ${ar(st.total)}</div>
    <button class="btn2" id="rs" style="margin-top:14px">إعادة العدّ</button></div>`;
-   $('#tb').onclick=()=>{st.n++;st.total++;LS.setItem('tasbih',JSON.stringify(st));$('#tb').textContent=ar(st.n);
+   $('#tb').onclick=()=>{st.n++;st.total++;LS.setItem('tasbih',JSON.stringify(st));$('#tb').textContent=ar(st.n);if(lim){const pb=$('#pb');if(pb)pb.style.width=Math.min(100,st.n/lim*100)+'%'}
      if(navigator.vibrate)navigator.vibrate(lim&&st.n%lim===0?[60,40,60]:12);$('.note').textContent=(lim?'الهدف '+ar(lim)+' · ':'')+'الإجمالي '+ar(st.total)};
    $('#rs').onclick=()=>{st.n=0;LS.setItem('tasbih',JSON.stringify(st));draw()};
    view.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{st.p=+b.dataset.p;st.n=0;draw()});
@@ -178,7 +187,7 @@ const V={
   view.innerHTML=`<div class="card"><small style="color:var(--mut)">${new Date().toLocaleDateString('ar-SA',{weekday:'long',day:'numeric',month:'long'})}</small>
   ${Object.keys(PN).map(k=>`<div class="prow ${k===nx.k?'next':''}"><span>${PN[k]}</span><b>${tm(t[k])}</b></div>`).join('')}</div>
   <select id="city">${opts}<option value="gps" ${place.n==='موقعي'?'selected':''}>📍 موقعي الحالي</option></select>
-  <button class="btn2 qb" data-go="qibla">${IC('qibla','sm')} اتجاه القبلة</button>${Notif.ok?`<button class="btn2" id="nt" style="margin-top:10px">${Notif.on()?'تنبيهات الصلاة مفعّلة (اضغط للإيقاف)':'تفعيل تنبيهات الصلاة'}</button><div class="note">التنبيهات تعمل أثناء فتح التطبيق أو بقائه في الخلفية. للأذان التلقائي مع إغلاق التطبيق نحتاج نسخة أندرويد أصلية.</div>`:''}<div class="note">طريقة الحساب: ${place.m==='EG'?'الهيئة المصرية العامة للمساحة':'أم القرى'}. التوقيت حسب جهازك.</div>`;
+  <button class="btn2 qb" data-go="qibla">${IC('qibla','sm')} اتجاه القبلة</button>${Notif.ok?`<button class="btn2" id="nt" style="margin-top:10px">${Notif.on()?'تنبيهات الصلاة والأذكار مفعّلة (اضغط للإيقاف)':'تفعيل تنبيهات الصلاة والأذكار'}</button><div class="note">التنبيهات تعمل أثناء فتح التطبيق أو بقائه في الخلفية. للأذان التلقائي مع إغلاق التطبيق نحتاج نسخة أندرويد أصلية.</div>`:''}<div class="note">طريقة الحساب: ${place.m==='EG'?'الهيئة المصرية العامة للمساحة':'أم القرى'}. التوقيت حسب جهازك.</div>`;
   if($('#nt'))$('#nt').onclick=async()=>{if(Notif.on()){Notif.disable()}else{const r=await Notif.enable();if(r==='denied')alert('الإشعارات مرفوضة من إعدادات المتصفح')}V.prayer()};
   $('#city').onchange=e=>{
    const v=e.target.value;
