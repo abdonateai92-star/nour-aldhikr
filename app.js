@@ -82,6 +82,31 @@ function dailyPick(){const q=D.quran,i=Math.floor(Date.now()/864e5)%q.length;ret
 function dailyCard(){if(!D.quran.length)return '';const s=streak(),x=dailyPick();
  return `<div class="card daily"><small>آية اليوم</small><div class="zk" style="font-size:20px">${x.t}</div><div class="zsrc">${x.src}</div>
  <div class="dfoot"><span class="chip">${s?'🔥 '+ar(s)+(s>2&&s<11?' أيام':' يوم')+' متتالية':'ابدأ سلسلة أذكارك اليوم'}</span><button class="ab" id="dsh" aria-label="مشاركة">${SVG('share')}</button></div></div>`}
+function nativeSettings(){
+ const pr=Notif.pr.get(),rm=Notif.rem.get();
+ const tg=(id,l,on)=>`<button class="btn2 tg ${on?'on':''}" id="${id}">${l}: <b>${on?'مفعّل':'متوقف'}</b></button>`;
+ const sel=(id,vals,cur,fmt)=>`<select id="${id}" style="width:auto;display:inline-block;margin:0">${vals.map(v=>`<option value="${v}" ${v==cur?'selected':''}>${fmt?fmt(v):v}</option>`).join('')}</select>`;
+ const hr=h=>ar(String(h).padStart(2,'0'))+':٠٠';
+ const hrs=[...Array(24).keys()];
+ const dl=['fajr','dhuhr','asr','maghrib','isha'].map(k=>`<div class="prow"><span>${PN[k]}</span>${sel('iq-'+k,[0,5,10,15,20,25,30,40,45],pr.d[k],v=>v?'بعد '+ar(v)+' د':'بدون')}</div>`).join('');
+ view.insertAdjacentHTML('beforeend',`<div class="card" id="setc"><div class="zt">إعدادات الأذان والإقامة</div>
+ ${tg('s-snd','صوت الأذان',pr.sound)}${tg('s-iq','إشعار الإقامة',pr.iqama)}
+ ${pr.iqama?`<div class="note">وقت الإقامة بعد الأذان لكل صلاة</div>${dl}`:''}
+ <div class="note">تنبيهات الصلاة لازم تكون مفعّلة من الزر فوق. عند تفعيل صوت الأذان يُشغَّل تسجيل أذان كامل مع الإشعار.</div></div>
+ <div class="card" id="remc"><div class="zt">تذكير دوري بذكر أو آية</div>
+ ${tg('r-on','التذكير الدوري',rm.on)}
+ <div class="prow"><span>كل</span>${sel('r-int',[30,60,120,180],rm.int,v=>v<60?ar(v)+' دقيقة':ar(v/60)+(v==60?' ساعة':v==120?' ساعتين':' ساعات'))}</div>
+ ${tg('r-sl','وضع النوم (بدون تنبيهات بالليل)',rm.sleep)}
+ ${rm.sleep?`<div class="prow"><span>من</span>${sel('r-f',hrs,rm.from,hr)}</div><div class="prow"><span>إلى</span>${sel('r-t',hrs,rm.to,hr)}</div>`:''}
+ <div class="note">أندرويد قد يؤخّر التنبيهات قليلاً مع توفير البطارية، فالتوقيت غير دقيق للثانية. التنبيهات تُجدَّد كل ما فتحت التطبيق (تكفي لـ٤ أيام).</div></div>`);
+ const P=o=>async()=>{await Notif.pr.set(o());V.prayer()};
+ $('#s-snd').onclick=P(()=>({sound:!pr.sound}));$('#s-iq').onclick=P(()=>({iqama:!pr.iqama}));
+ ['fajr','dhuhr','asr','maghrib','isha'].forEach(k=>{const e=$('#iq-'+k);if(e)e.onchange=async()=>{const d=Object.assign({},pr.d);d[k]=+e.value;await Notif.pr.set({d});toast('تم الحفظ')}});
+ const R=o=>async()=>{const r=await Notif.rem.set(o());if(r==='denied')alert('الإشعارات مرفوضة، فعّلها من إعدادات الجهاز');V.prayer()};
+ $('#r-on').onclick=R(()=>({on:!rm.on}));$('#r-sl').onclick=R(()=>({sleep:!rm.sleep}));
+ $('#r-int').onchange=async e=>{await Notif.rem.set({int:+e.target.value});toast('تم الحفظ')};
+ const f=$('#r-f'),t=$('#r-t');if(f)f.onchange=async()=>{await Notif.rem.set({from:+f.value});toast('تم الحفظ')};if(t)t.onchange=async()=>{await Notif.rem.set({to:+t.value});toast('تم الحفظ')};
+}
 function setFs(n){document.documentElement.style.setProperty('--zk',n+'px')}
 function bindFs(){view.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{let n=Math.min(40,Math.max(18,(+LS.getItem('fs')||24)+(+b.dataset.fs)));LS.setItem('fs',n);setFs(n)})}
 setFs(+LS.getItem('fs')||24);
@@ -187,8 +212,9 @@ const V={
   view.innerHTML=`<div class="card"><small style="color:var(--mut)">${new Date().toLocaleDateString('ar-SA',{weekday:'long',day:'numeric',month:'long'})}</small>
   ${Object.keys(PN).map(k=>`<div class="prow ${k===nx.k?'next':''}"><span>${PN[k]}</span><b>${tm(t[k])}</b></div>`).join('')}</div>
   <select id="city">${opts}<option value="gps" ${place.n==='موقعي'?'selected':''}>📍 موقعي الحالي</option></select>
-  <button class="btn2 qb" data-go="qibla">${IC('qibla','sm')} اتجاه القبلة</button>${Notif.ok?`<button class="btn2" id="nt" style="margin-top:10px">${Notif.on()?'تنبيهات الصلاة والأذكار مفعّلة (اضغط للإيقاف)':'تفعيل تنبيهات الصلاة والأذكار'}</button><div class="note">التنبيهات تعمل أثناء فتح التطبيق أو بقائه في الخلفية. للأذان التلقائي مع إغلاق التطبيق نحتاج نسخة أندرويد أصلية.</div>`:''}<div class="note">طريقة الحساب: ${place.m==='EG'?'الهيئة المصرية العامة للمساحة':'أم القرى'}. التوقيت حسب جهازك.</div>`;
+  <button class="btn2 qb" data-go="qibla">${IC('qibla','sm')} اتجاه القبلة</button>${Notif.ok?`<button class="btn2" id="nt" style="margin-top:10px">${Notif.on()?'تنبيهات الصلاة والأذكار مفعّلة (اضغط للإيقاف)':'تفعيل تنبيهات الصلاة والأذكار'}</button><div class="note">التنبيهات تعمل أثناء فتح التطبيق أو بقائه في الخلفية. ${Notif.rem?'في نسخة الأندرويد تعمل التنبيهات حتى مع إغلاق التطبيق.':'للأذان التلقائي مع إغلاق التطبيق نحتاج نسخة أندرويد.'}</div>`:''}<div class="note">طريقة الحساب: ${place.m==='EG'?'الهيئة المصرية العامة للمساحة':'أم القرى'}. التوقيت حسب جهازك.</div>`;
   if($('#nt'))$('#nt').onclick=async()=>{if(Notif.on()){Notif.disable()}else{const r=await Notif.enable();if(r==='denied')alert('الإشعارات مرفوضة من إعدادات المتصفح')}V.prayer()};
+  if(Notif.rem&&Notif.pr)nativeSettings();
   $('#city').onchange=e=>{
    const v=e.target.value;
    if(v==='gps'){navigator.geolocation.getCurrentPosition(p=>{place={n:'موقعي',lat:p.coords.latitude,lon:p.coords.longitude,m:(Math.abs(p.coords.longitude-31)<6&&p.coords.latitude<32&&p.coords.latitude>22)?'EG':'UQ'};LS.setItem('place',JSON.stringify(place));V.prayer()},()=>alert('تعذر تحديد الموقع'))}
