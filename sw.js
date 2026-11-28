@@ -1,4 +1,4 @@
-const V='nour-v4',FILES=['./','index.html','style.css','fonts.css','app.js','notify.js','azkar-data.js','duas-data.js','adhan.umd.min.js','manifest.webmanifest','icon.svg','maskable.svg'];
+const V='nour-v5',FILES=['./','index.html','style.css','fonts.css','app.js','notify.js','azkar-data.js','duas-data.js','adhan.umd.min.js','manifest.webmanifest','icon.svg','maskable.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(V).then(x=>x.put(e.request,c));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('index.html'))))});
