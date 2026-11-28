@@ -10,10 +10,10 @@ const PN={fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'ال�
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const J=(k,d)=>{try{return JSON.parse(LS.getItem(k))??d}catch(e){return d}};
 let place=J('place',{n:'الدمام',lat:26.4207,lon:50.0888,m:'UQ'});
-const tm=d=>d.toLocaleTimeString('ar-SA-u-nu-latn',{hour:'2-digit',minute:'2-digit',hour12:true});
+const tm=d=>{const o={hour:'2-digit',minute:'2-digit',hour12:true};if(place.tz)o.timeZone=place.tz;try{return d.toLocaleTimeString('ar-SA-u-nu-latn',o)}catch(e){delete o.timeZone;return d.toLocaleTimeString('ar-SA-u-nu-latn',o)}};
 function times(date=new Date()){
  const c=new adhan.Coordinates(place.lat,place.lon);
- const p=place.m==='EG'?adhan.CalculationMethod.Egyptian():adhan.CalculationMethod.UmmAlQura();
+ const CM=adhan.CalculationMethod,mm={UQ:CM.UmmAlQura,EG:CM.Egyptian,KU:CM.Kuwait,QA:CM.Qatar,DU:CM.Dubai,MWL:CM.MuslimWorldLeague,KR:CM.Karachi,NA:CM.NorthAmerica,TR:CM.Turkey,TH:CM.Tehran,SG:CM.Singapore,MS:CM.MoonsightingCommittee},p=(mm[place.m]||CM.MuslimWorldLeague)();if(place.m==='KR')p.madhab=adhan.Madhab.Hanafi;
  return new adhan.PrayerTimes(c,date,p);
 }
 function nextPrayer(){
@@ -106,6 +106,34 @@ function nativeSettings(){
  $('#r-on').onclick=R(()=>({on:!rm.on}));$('#r-sl').onclick=R(()=>({sleep:!rm.sleep}));
  $('#r-int').onchange=async e=>{await Notif.rem.set({int:+e.target.value});toast('تم الحفظ')};
  const f=$('#r-f'),t=$('#r-t');if(f)f.onchange=async()=>{await Notif.rem.set({from:+f.value});toast('تم الحفظ')};if(t)t.onchange=async()=>{await Notif.rem.set({to:+t.value});toast('تم الحفظ')};
+}
+const MN={UQ:'أم القرى',EG:'الهيئة المصرية العامة للمساحة',KU:'وزارة الأوقاف الكويتية',QA:'قطر',DU:'دبي',MWL:'رابطة العالم الإسلامي',KR:'جامعة العلوم الإسلامية بكراتشي (عصر حنفي)',NA:'الجمعية الإسلامية لأمريكا الشمالية',TR:'رئاسة الشؤون الدينية التركية',TH:'جامعة طهران',SG:'سنغافورة',MS:'لجنة رصد الأهلة'};
+const CCM={SA:'UQ',EG:'EG',KW:'KU',QA:'QA',AE:'DU',PK:'KR',IN:'KR',BD:'KR',AF:'KR',US:'NA',CA:'NA',TR:'TR',IR:'TH',SG:'SG',MY:'SG',ID:'SG',BN:'SG'};
+function geoRows(){return (window.GEO||[]).map(s=>s.split('|'))}
+function nrm(s){return String(s).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[آأإٱ]/g,'ا').replace(/[ؤئء]/g,'').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ط/g,'ت').replace(/ظ/g,'ز').trim()}
+function methodFor(cc,lat,lon){if(cc&&CCM[cc])return CCM[cc];if(cc)return 'MWL';
+ let best=null,bd=1e9;for(const r of geoRows()){const d=(r[3]-lat)**2+((r[4]-lon)*Math.cos(lat*Math.PI/180))**2;if(d<bd){bd=d;best=r}}
+ return best&&bd<4?(CCM[best[2]]||'MWL'):'MWL'}
+let GEOC=null;
+function geoSearch(q){q=nrm(q);if(q.length<2)return [];if(!GEOC)GEOC=geoRows().map(r=>({r,k:nrm(r[0])+'|'+nrm(r[1])}));
+ const out=[];for(const o of GEOC){const i=o.k.indexOf(q);if(i>=0){out.push([i===0||o.k.includes('|'+q)?0:1,o.r]);}if(out.length>400)break}
+ return out.sort((a,b)=>a[0]-b[0]).slice(0,25).map(x=>x[1])}
+function cname(cc){try{return new Intl.DisplayNames(['ar'],{type:'region'}).of(cc)}catch(e){return cc}}
+function setPlace(p){place=p;LS.setItem('place',JSON.stringify(place));V.prayer();if(window.Notif&&Notif.schedule)Notif.schedule()}
+function geoPanel(){
+ view.insertAdjacentHTML('beforeend',`<div class="card" id="geoc"><div class="zt">🌍 مدن العالم</div>
+ <input id="gq" type="search" placeholder="ابحث عن مدينة (عربي أو English)" style="width:100%;box-sizing:border-box;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:11px;font:600 14px Cairo">
+ <div id="gres"></div>
+ <details style="margin-top:10px"><summary class="note" style="cursor:pointer">إدخال إحداثيات يدويًا</summary>
+ <input id="mn" placeholder="اسم المكان" class="mi"><input id="ml" placeholder="خط العرض (مثال 26.43)" inputmode="decimal" class="mi"><input id="mo" placeholder="خط الطول (مثال 50.10)" inputmode="decimal" class="mi">
+ <select id="mm">${Object.keys(MN).map(k=>`<option value="${k}" ${k==='MWL'?'selected':''}>${MN[k]}</option>`).join('')}</select>
+ <button class="btn2" id="mgo">حفظ المكان</button></details>
+ <div class="note">قاعدة المدن من GeoNames (CC BY 4.0). تعمل بدون إنترنت.</div></div>`);
+ $('#gq').oninput=e=>{const rs=geoSearch(e.target.value);$('#gres').innerHTML=rs.map((r,i)=>`<button class="row gr" data-i="${i}"><span>${(r[1]||r[0]).split('~')[0]}</span><span class="ch">${cname(r[2])}</span></button>`).join('')||(e.target.value.length>1?'<div class="note">لا نتائج، جرّب الكتابة بالإنجليزية أو أدخل الإحداثيات.</div>':'');
+  $('#gres').querySelectorAll('.gr').forEach(b=>b.onclick=()=>{const r=rs[+b.dataset.i];setPlace({n:(r[1]||r[0]).split('~')[0],lat:+r[3],lon:+r[4],m:methodFor(r[2]),tz:(window.GEOTZ||[])[+r[5]]})})};
+ $('#mgo').onclick=()=>{const la=parseFloat($('#ml').value.replace(',','.')),lo=parseFloat($('#mo').value.replace(',','.'));
+  if(!(la>=-90&&la<=90&&lo>=-180&&lo<=180)){alert('الإحداثيات غير صحيحة');return}
+  setPlace({n:$('#mn').value.trim()||'مكان مخصص',lat:la,lon:lo,m:$('#mm').value})};
 }
 function setFs(n){document.documentElement.style.setProperty('--zk',n+'px')}
 function bindFs(){view.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{let n=Math.min(40,Math.max(18,(+LS.getItem('fs')||24)+(+b.dataset.fs)));LS.setItem('fs',n);setFs(n)})}
@@ -211,13 +239,15 @@ const V={
   const opts=CITIES.map((c,i)=>`<option value="${i}" ${c[0]===place.n?'selected':''}>${c[0]}</option>`).join('');
   view.innerHTML=`<div class="card"><small style="color:var(--mut)">${new Date().toLocaleDateString('ar-SA',{weekday:'long',day:'numeric',month:'long'})}</small>
   ${Object.keys(PN).map(k=>`<div class="prow ${k===nx.k?'next':''}"><span>${PN[k]}</span><b>${tm(t[k])}</b></div>`).join('')}</div>
-  <select id="city">${opts}<option value="gps" ${place.n==='موقعي'?'selected':''}>📍 موقعي الحالي</option></select>
-  <button class="btn2 qb" data-go="qibla">${IC('qibla','sm')} اتجاه القبلة</button>${Notif.ok?`<button class="btn2" id="nt" style="margin-top:10px">${Notif.on()?'تنبيهات الصلاة والأذكار مفعّلة (اضغط للإيقاف)':'تفعيل تنبيهات الصلاة والأذكار'}</button><div class="note">التنبيهات تعمل أثناء فتح التطبيق أو بقائه في الخلفية. ${Notif.rem?'في نسخة الأندرويد تعمل التنبيهات حتى مع إغلاق التطبيق.':'للأذان التلقائي مع إغلاق التطبيق نحتاج نسخة أندرويد.'}</div>`:''}<div class="note">طريقة الحساب: ${place.m==='EG'?'الهيئة المصرية العامة للمساحة':'أم القرى'}. التوقيت حسب جهازك.</div>`;
+  <select id="city">${opts}${CITIES.some(c=>c[0]===place.n)||place.n==='موقعي'?'':`<option value="cur" selected>${place.n}</option>`}<option value="gps" ${place.n==='موقعي'?'selected':''}>📍 موقعي الحالي</option></select>
+  <button class="btn2 qb" data-go="qibla">${IC('qibla','sm')} اتجاه القبلة</button>${Notif.ok?`<button class="btn2" id="nt" style="margin-top:10px">${Notif.on()?'تنبيهات الصلاة والأذكار مفعّلة (اضغط للإيقاف)':'تفعيل تنبيهات الصلاة والأذكار'}</button><div class="note">التنبيهات تعمل أثناء فتح التطبيق أو بقائه في الخلفية. ${Notif.rem?'في نسخة الأندرويد تعمل التنبيهات حتى مع إغلاق التطبيق.':'للأذان التلقائي مع إغلاق التطبيق نحتاج نسخة أندرويد.'}</div>`:''}<div class="note">طريقة الحساب: ${MN[place.m]||'رابطة العالم الإسلامي'}. التوقيت حسب ${place.tz?'توقيت المدينة المختارة':'جهازك'}.</div>`;
   if($('#nt'))$('#nt').onclick=async()=>{if(Notif.on()){Notif.disable()}else{const r=await Notif.enable();if(r==='denied')alert('الإشعارات مرفوضة من إعدادات المتصفح')}V.prayer()};
+  geoPanel();
   if(Notif.rem&&Notif.pr)nativeSettings();
   $('#city').onchange=e=>{
    const v=e.target.value;
-   if(v==='gps'){navigator.geolocation.getCurrentPosition(p=>{place={n:'موقعي',lat:p.coords.latitude,lon:p.coords.longitude,m:(Math.abs(p.coords.longitude-31)<6&&p.coords.latitude<32&&p.coords.latitude>22)?'EG':'UQ'};LS.setItem('place',JSON.stringify(place));V.prayer()},()=>alert('تعذر تحديد الموقع'))}
+   if(v==='cur')return;
+   if(v==='gps'){navigator.geolocation.getCurrentPosition(p=>{place={n:'موقعي',lat:p.coords.latitude,lon:p.coords.longitude,m:methodFor(null,p.coords.latitude,p.coords.longitude)};LS.setItem('place',JSON.stringify(place));V.prayer()},()=>alert('تعذر تحديد الموقع'))}
    else{const c=CITIES[v];place={n:c[0],lat:c[1],lon:c[2],m:c[3]};LS.setItem('place',JSON.stringify(place));V.prayer()}
   };
  },
