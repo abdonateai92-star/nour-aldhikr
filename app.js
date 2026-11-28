@@ -1,4 +1,4 @@
-const IC=n=>`<svg class="ic big"><use href="#i-${n}"/></svg>`;
+const IC=(n,c='big')=>`<svg class="ic ${c}"><use href="#i-${n}"/></svg>`;
 const $=s=>document.querySelector(s),LS=localStorage;
 const view=$('#view'),title=$('#title');
 const A=window.AZKAR;
@@ -36,17 +36,58 @@ function headingFrom(e){
 let timer=null;
 function go(t,arg){
  clearInterval(timer);
- document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===(t==='read'?'azkar':t)));
+ const M={read:'azkar',dlist:'duas',favs:'home',qibla:'prayer'};document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===(M[t]||t)));view.classList.remove('in');void view.offsetWidth;view.classList.add('in');
  view.scrollTop=0; V[t](arg);
 }
+const D=window.DUAS||{quran:[],pro:[]};
+const ICONS={heart:'<path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.400-7 10-7 10z"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',share:'<circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/>'};
+function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent=m;t.className='show';clearTimeout(t._t);t._t=setTimeout(()=>t.className='',1600)}
+function getFavs(){return J('favs',[])}
+function itemFromId(id){
+ const p=id.split(':');
+ if(p[0]==='q'){const x=D.quran[+p[1]];return x&&{id,title:x.title,t:x.t,src:x.src}}
+ if(p[0]==='p'){const x=(D.pro[+p[1]]||{items:[]}).items[+p[2]];return x&&{id,title:x.title,t:x.t,src:'حصن المسلم',c:x.c}}
+ if(p[0]==='z'){const cat=A.find(c=>c.id==p[1]),x=cat&&cat.items[+p[2]];return x&&{id,title:cat.name,t:p[3]==='e'&&x.e?x.e:x.t,src:'حصن المسلم',c:x.c}}
+}
+const getItem=itemFromId;
+const SVG=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24">${ICONS[n]}</svg>`;
+function cardHtml(it){
+ const fav=getFavs().includes(it.id);
+ return `<div class="card zc" data-id="${it.id}">${it.title&&!it.counter&&it.counter!==0?`<div class="zt">${it.title}</div>`:''}<div class="zk" style="font-size:var(--zk,24px)">${it.t}</div>
+ ${it.src?`<div class="zsrc">${it.src}</div>`:''}
+ <div class="zk-foot"><div class="acts"><button class="ab fv ${fav?'on':''}" data-a="fav" aria-label="مفضلة">${SVG('heart')}</button><button class="ab" data-a="copy" aria-label="نسخ">${SVG('copy')}</button><button class="ab" data-a="share" aria-label="مشاركة">${SVG('share')}</button></div>
+ ${it.counter!==undefined?`<span class="chip">التكرار ${ar(it.c)}</span><button class="cbtn ${it.counter<=0?'done':''}" data-i="${it.i}" data-c="${it.c}">${it.counter<=0?'تم ✓':ar(it.counter)}</button>`:(it.c>1?`<span class="chip">التكرار ${ar(it.c)}</span>`:'')}</div></div>`;
+}
+function shareText(it){return `${it.t}\n\n${it.src?'— '+it.src+'\n':''}نور الذكر`}
+function bindCards(){
+ view.querySelectorAll('.zc .ab').forEach(b=>b.onclick=async()=>{
+  const id=b.closest('.zc').dataset.id,it=getItem(id),a=b.dataset.a;if(!it)return;
+  if(a==='fav'){let f=getFavs();const on=f.includes(id);f=on?f.filter(x=>x!==id):[...f,id];LS.setItem('favs',JSON.stringify(f));b.classList.toggle('on',!on);b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');toast(on?'أُزيل من المفضلة':'أُضيف إلى المفضلة');if(!f.includes(id)&&title.textContent==='المفضلة')V.favs();}
+  else if(a==='copy'){try{await navigator.clipboard.writeText(shareText(it))}catch(e){const t=document.createElement('textarea');t.value=shareText(it);document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('تم النسخ')}
+  else{if(navigator.share){try{await navigator.share({text:shareText(it)})}catch(e){}}else{try{await navigator.clipboard.writeText(shareText(it))}catch(e){}toast('تم نسخ النص للمشاركة')}}
+ });
+}
+function fsCtl(){return `<div class="fsc"><button data-fs="-2">أ-</button><button data-fs="2">أ+</button></div>`}
+function setFs(n){document.documentElement.style.setProperty('--zk',n+'px')}
+function bindFs(){view.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{let n=Math.min(40,Math.max(18,(+LS.getItem('fs')||24)+(+b.dataset.fs)));LS.setItem('fs',n);setFs(n)})}
+setFs(+LS.getItem('fs')||24);
 const V={
  home(){
   title.textContent='نور الذكر';
-  const h=new Date().getHours(),morning=h>=3&&h<15;
-  view.innerHTML=`<div class="card hero"><svg class="mosque" viewBox="0 0 320 120"><use href="#mosque"/></svg><small>الصلاة القادمة</small><div class="nm" id="hn"></div><div class="big" id="hc"></div><small id="ht"></small><small>${place.n}</small></div>
-  <div class="grid"><button class="tile" data-go="read:1:${morning?'m':'e'}">${IC(morning?'sun':'moon')}${morning?'أذكار الصباح':'أذكار المساء'}</button>
+  const now=new Date(),h=now.getHours(),morning=h>=3&&h<15;
+  const hij=now.toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'});
+  const gre=now.toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long'});
+  const pr=m=>{const cat=A.find(c=>c.id==1),tot=cat.items.filter(x=>!(m==='e'&&x.m)).length,p=J(`prog-1-${m}-${new Date().toDateString()}`,{});let done=0;cat.items.forEach((x,i)=>{if(!(m==='e'&&x.m)&&(p[i]||0)>=x.c)done++});return [done,tot]};
+  const ring=(m,lbl)=>{const [d,t]=pr(m),pc=t?d/t:0,C=2*Math.PI*26;return `<button class="rg" data-go="read:1:${m}"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" class="rb"/><circle cx="32" cy="32" r="26" class="rf" style="stroke-dasharray:${C*pc} ${C}"/></svg><b>${ar(d)}/${ar(t)}</b><span>${lbl}</span></button>`};
+  view.innerHTML=`<div class="dates"><b>${hij}</b><span>${gre}</span></div>
+  <div class="card hero"><svg class="mosque" viewBox="0 0 320 120"><use href="#mosque"/></svg><small>الصلاة القادمة</small><div class="nm" id="hn"></div><div class="big" id="hc"></div><small id="ht"></small><small>${place.n}</small></div>
+  <div class="rgs">${ring('m','أذكار الصباح')}${ring('e','أذكار المساء')}</div>
+  <div class="grid">
   <button class="tile" data-go="read:27">${IC('pray')}أذكار بعد الصلاة</button>
   <button class="tile" data-go="read:2">${IC('sleep')}أذكار النوم</button>
+  <button class="tile" data-go="duas">${IC('hands')}الأدعية</button>
+  <button class="tile" data-go="favs">${IC('heart')}المفضلة</button>
+  <button class="tile" data-go="qibla">${IC('qibla')}القبلة</button>
   <button class="tile" data-go="tasbih">${IC('beads')}السبحة</button></div>
   <div class="src">﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾</div>`;
   const tick=()=>{const n=nextPrayer();$('#hn').textContent=PN[n.k];$('#hc').textContent=cd(n.d-new Date());$('#ht').textContent=tm(n.d)};
@@ -54,12 +95,11 @@ const V={
  },
  azkar(){
   title.textContent='الأذكار';
-  const feat=[[1,'أذكار الصباح'],[1,'أذكار المساء'],[27,0],[2,0],[3,0]];
   let h='<div class="list"><div class="sec">الأساسية</div>';
-  h+=`<button class="row" data-go="read:1:m"><span>أذكار الصباح</span>${IC('sun')}</button><button class="row" data-go="read:1:e"><span>أذكار المساء</span>${IC('moon')}</button>`;
-  for(const id of [27,2,3]) h+=`<button class="row" data-go="read:${id}"><span>${A.find(c=>c.id==id).name}</span><span>‹</span></button>`;
+  h+=`<button class="row" data-go="read:1:m"><span>أذكار الصباح</span>${IC('sun','sm')}</button><button class="row" data-go="read:1:e"><span>أذكار المساء</span>${IC('moon','sm')}</button>`;
+  for(const id of [27,2,3]) h+=`<button class="row" data-go="read:${id}"><span>${A.find(c=>c.id==id).name}</span><span class="ch">‹</span></button>`;
   h+='<div class="sec">كل الأبواب</div>';
-  for(const c of A) if(![1,27,2,3].includes(c.id)) h+=`<button class="row" data-go="read:${c.id}"><span>${c.name}</span><span>${ar(c.items.length)}</span></button>`;
+  for(const c of A) if(![1,27,2,3].includes(c.id)) h+=`<button class="row" data-go="read:${c.id}"><span>${c.name}</span><span class="ch">${ar(c.items.length)}</span></button>`;
   view.innerHTML=h+'</div>';
  },
  read(arg){
@@ -67,19 +107,46 @@ const V={
   const key=`prog-${id}-${mode||''}-${new Date().toDateString()}`,prog=J(key,{});
   title.textContent=id==1?(mode==='e'?'أذكار المساء':'أذكار الصباح'):cat.name;
   const items=cat.items.map((x,i)=>({x,i})).filter(o=>!(mode==='e'&&o.x.m));
-  let h='<button class="back" data-go="azkar">› رجوع</button>';
+  let h='<div class="bar"><button class="back" data-go="azkar">› رجوع</button>'+fsCtl()+'</div>';
   if(id==1) h+=`<div class="seg"><button data-go="read:1:m" class="${mode!=='e'?'on':''}">الصباح</button><button data-go="read:1:e" class="${mode==='e'?'on':''}">المساء</button></div>`;
   for(const {x,i} of items){
    const txt=mode==='e'&&x.e?x.e:x.t,left=x.c-(prog[i]||0);
-   h+=`<div class="card"><div class="zk">${txt}</div><div class="zk-foot"><span class="chip">التكرار ${ar(x.c)}</span>
-   <button class="cbtn ${left<=0?'done':''}" data-i="${i}" data-c="${x.c}">${left<=0?'تم ✓':ar(left)}</button></div></div>`;
+   h+=cardHtml({id:`z:${id}:${i}:${mode||''}`,t:txt,src:'حصن المسلم',c:x.c,counter:left,i});
   }
   h+='<div class="src">المصدر: حصن المسلم للشيخ سعيد بن علي بن وهف القحطاني</div>';
-  view.innerHTML=h;
+  view.innerHTML=h;bindCards();bindFs();
   view.querySelectorAll('.cbtn').forEach(b=>b.onclick=()=>{
    const i=b.dataset.i,c=+b.dataset.c;prog[i]=Math.min(c,(prog[i]||0)+1);LS.setItem(key,JSON.stringify(prog));
    const l=c-prog[i];b.textContent=l<=0?'تم ✓':ar(l);b.classList.toggle('done',l<=0);if(navigator.vibrate)navigator.vibrate(l<=0?40:10);
   });
+ },
+ duas(tab){
+  tab=tab||'q';title.textContent='الأدعية';
+  let h=`<div class="seg"><button data-go="duas:q" class="${tab==='q'?'on':''}">أدعية قرآنية</button><button data-go="duas:p" class="${tab==='p'?'on':''}">أدعية نبوية</button></div>`;
+  if(tab==='q'){
+   h+=`<div class="note" style="margin:4px 0 10px">آيات من القرآن الكريم فيها دعاء. النص كاملاً كما ورد في الآية.</div>`;
+   D.quran.forEach((x,i)=>{h+=cardHtml({id:`q:${i}`,title:x.title,t:x.t,src:x.src,quran:1})});
+   h+='<div class="src">النص القرآني بالرسم العثماني من واجهة api.alquran.cloud</div>';
+  }else{
+   h+='<div class="list">';
+   D.pro.forEach((g,gi)=>{h+=`<button class="row" data-go="dlist:${gi}"><span>${g.name}</span><span class="ch">${ar(g.items.length)}</span></button>`});
+   h+='</div><div class="src">الأدعية النبوية مأخوذة من كتاب حصن المسلم</div>';
+  }
+  view.innerHTML=h;bindCards();
+ },
+ dlist(gi){
+  const g=D.pro[gi];title.textContent=g.name;
+  let h='<div class="bar"><button class="back" data-go="duas:p">› رجوع</button>'+fsCtl()+'</div>';
+  g.items.forEach((x,i)=>{h+=cardHtml({id:`p:${gi}:${i}`,title:x.title,t:x.t,src:'حصن المسلم',c:x.c})});
+  view.innerHTML=h;bindCards();bindFs();
+ },
+ favs(){
+  title.textContent='المفضلة';
+  const ids=J('favs',[]);
+  let h='';
+  if(!ids.length) h='<div class="card empty">'+IC('heart')+'<div>لا توجد مفضلة بعد</div><small>اضغط على القلب في أي ذكر أو دعاء لحفظه هنا</small></div>';
+  ids.forEach(id=>{const it=getItem(id);if(it)h+=cardHtml(it)});
+  view.innerHTML=h;bindCards();
  },
  tasbih(){
   title.textContent='السبحة';
@@ -103,7 +170,7 @@ const V={
   view.innerHTML=`<div class="card"><small style="color:var(--mut)">${new Date().toLocaleDateString('ar-SA',{weekday:'long',day:'numeric',month:'long'})}</small>
   ${Object.keys(PN).map(k=>`<div class="prow ${k===nx.k?'next':''}"><span>${PN[k]}</span><b>${tm(t[k])}</b></div>`).join('')}</div>
   <select id="city">${opts}<option value="gps" ${place.n==='موقعي'?'selected':''}>📍 موقعي الحالي</option></select>
-  <div class="note">طريقة الحساب: ${place.m==='EG'?'الهيئة المصرية العامة للمساحة':'أم القرى'}. التوقيت حسب جهازك.</div>`;
+  <button class="btn2 qb" data-go="qibla">${IC('qibla','sm')} اتجاه القبلة</button><div class="note">طريقة الحساب: ${place.m==='EG'?'الهيئة المصرية العامة للمساحة':'أم القرى'}. التوقيت حسب جهازك.</div>`;
   $('#city').onchange=e=>{
    const v=e.target.value;
    if(v==='gps'){navigator.geolocation.getCurrentPosition(p=>{place={n:'موقعي',lat:p.coords.latitude,lon:p.coords.longitude,m:(Math.abs(p.coords.longitude-31)<6&&p.coords.latitude<32&&p.coords.latitude>22)?'EG':'UQ'};LS.setItem('place',JSON.stringify(place));V.prayer()},()=>alert('تعذر تحديد الموقع'))}
@@ -115,7 +182,7 @@ const V={
   const b=qiblaBearing(place.lat,place.lon);
   let ticks='';for(let d=0;d<360;d+=5){const M=d%30===0,L=M?14:(d%10===0?9:5);ticks+=`<line x1="150" y1="6" x2="150" y2="${6+L}" transform="rotate(${d} 150 150)" stroke="${M?'#f3d78a':'#8a6f34'}" stroke-width="${M?2.4:1.2}"/>`}
   const card=[['ش',0],['ق',90],['ج',180],['غ',270]].map(([t,d])=>`<text x="150" y="42" transform="rotate(${d} 150 150)" text-anchor="middle" font-size="20" font-weight="700" fill="${d?'#e8c466':'#ff6b5a'}" font-family="Cairo">${t}</text>`).join('');
-  view.innerHTML=`<div class="card" style="text-align:center">
+  view.innerHTML=`<button class="back" data-go="prayer">› رجوع</button><div class="card" style="text-align:center">
   <div class="qwrap"><svg class="qptr" viewBox="0 0 30 30"><path d="M15 3l9 20H6z" fill="url(#gold)"/></svg>
   <div class="compass" id="cmp"><svg id="ring" class="ring" viewBox="0 0 300 300">${ticks}${card}
    <g transform="rotate(${b} 150 150)"><rect x="138" y="52" width="24" height="24" rx="3" fill="#000" stroke="#f3d78a" stroke-width="2"/><rect x="138" y="58" width="24" height="5" fill="#e8c466"/><line x1="150" y1="80" x2="150" y2="150" stroke="#e8c466" stroke-opacity=".5" stroke-width="2" stroke-dasharray="3 5"/></g></svg>
@@ -150,11 +217,11 @@ const V={
   };
  }
 };
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){const [t,...a]=g.dataset.go.split(':');go(t,a.join(':'))}});
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.t));
-go('home');
-
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('.tile,.cbtn,.tbig,button.row,.seg button,.btn2');if(!t)return;
  const r=t.getBoundingClientRect(),s=document.createElement('span');s.className='rip';const d=Math.max(r.width,r.height)*1.6;
  s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;t.appendChild(s);setTimeout(()=>s.remove(),650);
  if(t.matches('.tbig,.cbtn')){t.classList.remove('pulse');void t.offsetWidth;t.classList.add('pulse')}});
+;(function(){const s=document.getElementById('splash');if(!s)return;const hide=()=>{s.classList.add('out');setTimeout(()=>s.remove(),700)};setTimeout(hide,1300);setTimeout(()=>{if(document.getElementById('splash'))hide()},3500)})();
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){const [t,...a]=g.dataset.go.split(':');go(t,a.join(':'));return}const b=e.target.closest('#tabs button');if(b)go(b.dataset.t)});
+go('home');
+if('serviceWorker' in navigator&&0){}
