@@ -158,7 +158,8 @@ const V={
   <button class="tile" data-go="qibla">${IC('qibla')}القبلة</button>
   <button class="tile" data-go="tasbih">${IC('beads')}السبحة</button></div>
   <button class="btn2" id="shr" style="margin-top:14px">مشاركة التطبيق ↗</button>
-  <div class="src">﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾</div>`;
+  <div class="src">﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾</div>
+  <div class="credit">بواسطة عبدالرحمن نتعي</div>`;
   const tick=()=>{const n=nextPrayer();$('#hn').textContent=PN[n.k];$('#hc').textContent=cd(n.d-new Date());$('#ht').textContent=tm(n.d)};
   tick();timer=setInterval(tick,1000);
   $('#shr').onclick=shareApp;const ds=$('#dsh');if(ds)ds.onclick=async()=>{const x=dailyPick(),t=x.t+'\n\n— '+x.src+'\nنور الذكر';try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast('تم النسخ')}}catch(e){}};
