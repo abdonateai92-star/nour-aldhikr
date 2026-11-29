@@ -129,3 +129,5 @@ h1{background:none!important;-webkit-background-clip:border-box!important;backgr
 .tg{text-align:center}.tg.on{border-color:var(--gold);color:var(--gold2)}.tg b{color:var(--mut)}.tg.on b{color:var(--gold2)}#setc .prow,#remc .prow{align-items:center}
 .mi{width:100%;box-sizing:border-box;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:11px;font:600 14px Cairo;margin:6px 0}#gres .row{display:flex;justify-content:space-between;width:100%}
 #gres .row{background:#120d04;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin:6px 0;font:600 14px Cairo;align-items:center}#gres .ch{color:var(--mut);font-size:13px}
+.credit{display:table;margin:16px auto 24px;padding:9px 26px;border:1.5px solid var(--gold);border-radius:12px;background:rgba(201,160,67,.09);font:700 18px Amiri,serif;color:var(--gold2);letter-spacing:.6px;text-align:center}
+#splash .credit{font-style:normal;font-size:19px;margin-top:6px}
